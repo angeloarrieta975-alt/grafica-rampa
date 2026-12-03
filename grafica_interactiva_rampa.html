@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil de altura de la rampa</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; font-family:Arial, sans-serif; background:#f4f6f8; color:#17202a; }
+  main { max-width:1100px; margin:24px auto; padding:18px; background:white; border-radius:14px; box-shadow:0 4px 20px #0001; }
+  h1 { font-size:1.45rem; margin:0 0 6px; }
+  p { margin:6px 0 16px; color:#52606d; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:18px; align-items:start; }
+  svg { width:100%; height:auto; background:#fff; border:1px solid #d9e0e7; border-radius:10px; touch-action:pan-y; }
+  .panel { background:#f7f9fb; border:1px solid #e1e7ed; padding:14px; border-radius:10px; }
+  label { display:block; margin:10px 0; font-size:.94rem; }
+  input[type=number] { width:100%; box-sizing:border-box; padding:8px; margin-top:4px; border:1px solid #c8d1da; border-radius:6px; }
+  input[type=range] { width:100%; }
+  button { border:0; border-radius:7px; padding:9px 12px; background:#1769aa; color:white; cursor:pointer; margin:5px 4px 0 0; }
+  button.secondary { background:#596775; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:.9rem; margin:12px 0; }
+  .swatch { display:inline-block; width:22px; height:4px; vertical-align:middle; margin-right:6px; }
+  .readout { font-variant-numeric:tabular-nums; line-height:1.6; background:white; padding:9px; border-radius:7px; border:1px solid #e1e7ed; }
+  .hint { font-size:.84rem; color:#5e6b75; line-height:1.45; }
+  @media(max-width:760px){ .layout{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Perfil de altura de la rampa: Lineal vs. Cuadrática</h1>
+  <p>Explora las dos funciones entre 0 y 4 metros. Mueve el control de x para consultar las alturas.</p>
+  <div class="legend">
+    <span><i class="swatch" style="background:#2474c6"></i>Lineal: f(x) = 0.3x</span>
+    <span><i class="swatch" style="background:#e07824"></i>Cuadrática: f(x) = −0.025x² + 0.4x</span>
+  </div>
+  <div class="layout">
+    <svg id="plot" viewBox="0 0 820 540" role="img" aria-label="Gráfica interactiva de las funciones lineal y cuadrática">
+      <defs><clipPath id="clip"><rect x="78" y="30" width="700" height="440"/></clipPath></defs>
+      <g id="grid"></g><g id="axes"></g><g clip-path="url(#clip)">
+        <path id="linePath" fill="none" stroke="#2474c6" stroke-width="4"/>
+        <path id="quadPath" fill="none" stroke="#e07824" stroke-width="4"/>
+        <line id="guide" stroke="#7c8792" stroke-dasharray="5 5" stroke-width="1.5"/>
+        <circle id="lineDot" r="7" fill="#2474c6" stroke="white" stroke-width="2"/>
+        <circle id="quadDot" r="7" fill="#e07824" stroke="white" stroke-width="2"/>
+      </g>
+      <g id="fixedPoints"></g>
+      <text x="428" y="525" text-anchor="middle" font-size="16" fill="#263238">Distancia horizontal x (metros)</text>
+      <text x="20" y="250" transform="rotate(-90 20 250)" text-anchor="middle" font-size="16" fill="#263238">Altura de la rampa f(x) (metros)</text>
+    </svg>
+    <section class="panel">
+      <strong>Explorar la gráfica</strong>
+      <label><input id="showLinear" type="checkbox" checked> Mostrar función lineal</label>
+      <label><input id="showQuad" type="checkbox" checked> Mostrar función cuadrática</label>
+      <label for="xRange">Posición horizontal x: <strong id="xLabel">2.00 m</strong></label>
+      <input id="xRange" type="range" min="0" max="4" step="0.01" value="2">
+      <div class="readout" id="values"></div>
+      <hr style="border:0;border-top:1px solid #dce3e9;margin:15px 0">
+      <strong>Puntos de referencia</strong>
+      <div class="hint">
+        Inicio: (0, 0)<br>
+        Medio lineal: (2, 0.6)<br>
+        Medio cuadrático: (2, 0.7)<br>
+        Final: (4, 1.2)
+      </div>
+      <button id="reset">Restablecer</button>
+      <button class="secondary" id="download">Descargar imagen PNG</button>
+      <p class="hint">Puedes cambiar la posición con el deslizador. Las ecuaciones y los puntos del ejercicio se mantienen.</p>
+    </section>
+  </div>
+</main>
+<script>
+const svgNS="http://www.w3.org/2000/svg";
+const X0=78, Y0=470, W=700, H=440, xmax=4, ymax=1.4;
+const sx=x=>X0+x/xmax*W, sy=y=>Y0-y/ymax*H;
+const linear=x=>0.3*x, quad=x=>-0.025*x*x+0.4*x;
+const el=id=>document.getElementById(id);
+function add(tag,attrs,parent=el("grid"),text=""){
+ const n=document.createElementNS(svgNS,tag);
+ Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));
+ if(text)n.textContent=text; parent.appendChild(n); return n;
+}
+for(let x=0;x<=4.001;x+=0.5){
+ const X=sx(x);
+ add("line",{x1:X,y1:30,x2:X,y2:470,stroke:"#e3e8ed","stroke-width":1});
+ add("text",{x:X,y:492,"text-anchor":"middle","font-size":13,fill:"#52606d"},el("grid"),x.toFixed(x%1?1:0));
+}
+for(let y=0;y<=1.4001;y+=0.2){
+ const Y=sy(y);
+ add("line",{x1:78,y1:Y,x2:778,y2:Y,stroke:"#e3e8ed","stroke-width":1});
+ add("text",{x:64,y:Y+4,"text-anchor":"end","font-size":13,fill:"#52606d"},el("grid"),y.toFixed(1));
+}
+add("line",{x1:78,y1:470,x2:778,y2:470,stroke:"#263238","stroke-width":2},el("axes"));
+add("line",{x1:78,y1:30,x2:78,y2:470,stroke:"#263238","stroke-width":2},el("axes"));
+function path(fn){
+ let d="";
+ for(let i=0;i<=400;i++){let x=4*i/400; d+=(i?"L":"M")+sx(x)+","+sy(fn(x));}
+ return d;
+}
+el("linePath").setAttribute("d",path(linear));
+el("quadPath").setAttribute("d",path(quad));
+const fixed=el("fixedPoints");
+[[0,0,"Inicio (0, 0)",12,-13],[2,.6,"Lineal (2, 0.6)",-112,24],[2,.7,"Cuadrática (2, 0.7)",16,-14],[4,1.2,"Final (4, 1.2)",-95,-14]].forEach(([x,y,t,dx,dy])=>{
+ add("circle",{cx:sx(x),cy:sy(y),r:5,fill:"#263238",stroke:"white","stroke-width":1.5},fixed);
+ add("text",{x:sx(x)+dx,y:sy(y)+dy,"font-size":12,fill:"#263238"},fixed,t);
+});
+function update(){
+ const x=+el("xRange").value, l=linear(x), q=quad(x);
+ el("xLabel").textContent=x.toFixed(2)+" m";
+ el("lineDot").setAttribute("cx",sx(x)); el("lineDot").setAttribute("cy",sy(l));
+ el("quadDot").setAttribute("cx",sx(x)); el("quadDot").setAttribute("cy",sy(q));
+ el("guide").setAttribute("x1",sx(x));el("guide").setAttribute("x2",sx(x));
+ el("guide").setAttribute("y1",sy(Math.max(l,q)));el("guide").setAttribute("y2",470);
+ el("values").innerHTML="En x = <b>"+x.toFixed(2)+" m</b><br>Lineal: <b>"+l.toFixed(3)+" m</b><br>Cuadrática: <b>"+q.toFixed(3)+" m</b>";
+ el("linePath").style.display=el("showLinear").checked?"":"none";
+ el("lineDot").style.display=el("showLinear").checked?"":"none";
+ el("quadPath").style.display=el("showQuad").checked?"":"none";
+ el("quadDot").style.display=el("showQuad").checked?"":"none";
+}
+el("xRange").addEventListener("input",update);
+el("showLinear").addEventListener("change",update);
+el("showQuad").addEventListener("change",update);
+el("reset").addEventListener("click",()=>{el("xRange").value=2;el("showLinear").checked=true;el("showQuad").checked=true;update();});
+el("download").addEventListener("click",()=>{
+ const clone=el("plot").cloneNode(true);
+ clone.setAttribute("xmlns",svgNS);
+ const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:"image/svg+xml"});
+ const url=URL.createObjectURL(blob); const img=new Image();
+ img.onload=()=>{const c=document.createElement("canvas");c.width=1640;c.height=1080;
+ const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+ URL.revokeObjectURL(url);const a=document.createElement("a");a.download="perfil_rampa.png";a.href=c.toDataURL("image/png");a.click();};
+ img.src=url;
+});
+update();
+</script>
+</body>
+</html>
